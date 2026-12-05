@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Запись на маникюр</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --card: var(--tg-theme-bg-color, #ffffff);
+    --text: var(--tg-theme-text-color, #1c1c1e);
+    --hint: var(--tg-theme-hint-color, #8e8e93);
+    --accent: var(--tg-theme-button-color, #e8588a);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    padding: 20px 16px calc(32px + env(safe-area-inset-bottom));
+  }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -.5px; }
+  .sub { color: var(--hint); font-size: 15px; margin-top: 4px; }
+  h2 { font-size: 13px; font-weight: 600; color: var(--hint); text-transform: uppercase;
+       letter-spacing: .4px; margin: 28px 4px 10px; }
+
+  /* Услуги */
+  .service {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    background: var(--card); color: var(--text); text-align: left;
+    border: 2px solid transparent; border-radius: 16px;
+    padding: 14px; margin-bottom: 10px; cursor: pointer; font: inherit;
+    transition: border-color .15s, transform .1s;
+  }
+  .service:active { transform: scale(.98); }
+  .service.on { border-color: var(--accent); }
+  .service .icon { font-size: 26px; width: 48px; height: 48px; border-radius: 12px;
+                   background: var(--bg); display: grid; place-items: center; flex-shrink: 0; }
+  .service .info { flex: 1; min-width: 0; }
+  .service .title { font-size: 16px; font-weight: 600; }
+  .service .dur { font-size: 13px; color: var(--hint); margin-top: 2px; }
+  .service .price { font-size: 16px; font-weight: 700; white-space: nowrap; }
+
+  /* Даты */
+  .dates { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; }
+  .dates::-webkit-scrollbar { display: none; }
+  .date {
+    flex: 0 0 62px; padding: 10px 0; border: none; border-radius: 14px; cursor: pointer;
+    background: var(--card); color: var(--text); font: inherit; text-align: center;
+    transition: background .15s, color .15s;
+  }
+  .date .wd { font-size: 12px; color: var(--hint); text-transform: capitalize; }
+  .date .num { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  .date.on, .time.on { background: var(--accent); color: var(--accent-text); }
+  .date.on .wd { color: var(--accent-text); opacity: .85; }
+
+  /* Время */
+  .times { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .time {
+    padding: 12px 0; border: none; border-radius: 12px; cursor: pointer;
+    background: var(--card); color: var(--text); font: inherit; font-size: 15px; font-weight: 600;
+    transition: background .15s, color .15s;
+  }
+  .time:disabled { opacity: .35; cursor: default; text-decoration: line-through; }
+
+  /* Поля */
+  input, textarea {
+    width: 100%; background: var(--card); color: var(--text);
+    border: 2px solid transparent; border-radius: 14px; padding: 14px;
+    font: inherit; font-size: 16px; outline: none; resize: none;
+  }
+  input:focus, textarea:focus { border-color: var(--accent); }
+  ::placeholder { color: var(--hint); }
+
+  .summary { text-align: center; color: var(--hint); font-size: 14px; margin-top: 24px; line-height: 1.4; }
+  .fallback { display: none; width: 100%; margin-top: 16px; padding: 16px; border: none; border-radius: 14px;
+              background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600; font-size: 16px; }
+</style>
+</head>
+<body>
+  <h1>Запись на маникюр</h1>
+  <p class="sub">Выберите услугу и удобное время 💕</p>
+
+  <h2>Услуга</h2>
+  <div id="services"></div>
+
+  <h2>Дата и время</h2>
+  <div class="dates" id="dates"></div>
+  <div class="times" id="times"></div>
+
+  <h2>Пожелания по дизайну</h2>
+  <textarea id="comment" rows="3" maxlength="300" placeholder="Например: нюдовый френч, короткий квадрат (необязательно)"></textarea>
+
+  <h2>Ваше имя</h2>
+  <input id="name" type="text" maxlength="50" placeholder="Как к вам обращаться?">
+
+  <p class="summary" id="summary"></p>
+  <button class="fallback" id="fallback">Подтвердить запись</button>
+
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+
+  // id услуг должны совпадать со словарём SERVICES в bot.py
+  const SERVICES = [
+    { id: 'classic',    icon: '💅', title: 'Классический маникюр',     price: 1200, dur: '60 мин' },
+    { id: 'gel',        icon: '✨', title: 'Маникюр + гель-лак',        price: 2000, dur: '90 мин' },
+    { id: 'strengthen', icon: '💎', title: 'Укрепление гелем + покрытие', price: 2400, dur: '120 мин' },
+    { id: 'extension',  icon: '🌸', title: 'Наращивание ногтей',        price: 3200, dur: '150 мин' },
+    { id: 'pedicure',   icon: '🦶', title: 'Педикюр + гель-лак',        price: 2500, dur: '90 мин' },
+  ];
+  const TIMES = ['10:00', '12:30', '15:00', '18:00'];
+
+  const $ = id => document.getElementById(id);
+  const money = n => n.toLocaleString('ru-RU') + ' ₽';
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const isPast = (date, time) => new Date(`${date}T${time}`) <= new Date();
+
+  // Ближайшие 7 дней
+  const DAYS = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    return d;
+  });
+
+  const state = {
+    service: null,
+    // первая дата, на которую ещё есть время
+    date: iso(DAYS.find(d => TIMES.some(t => !isPast(iso(d), t))) || DAYS[0]),
+    time: null,
+  };
+
+  function render() {
+    $('services').innerHTML = SERVICES.map(s => `
+      <button class="service ${s.id === state.service ? 'on' : ''}" data-service="${s.id}">
+        <span class="icon">${s.icon}</span>
+        <span class="info"><div class="title">${s.title}</div><div class="dur">⏱ ${s.dur}</div></span>
+        <span class="price">${money(s.price)}</span>
+      </button>`).join('');
+
+    $('dates').innerHTML = DAYS.map(d => `
+      <button class="date ${iso(d) === state.date ? 'on' : ''}" data-date="${iso(d)}">
+        <div class="wd">${d.toLocaleDateString('ru-RU', { weekday: 'short' })}</div>
+        <div class="num">${d.getDate()}</div>
+      </button>`).join('');
+
+    $('times').innerHTML = TIMES.map(t => `
+      <button class="time ${t === state.time ? 'on' : ''}" data-time="${t}"
+        ${isPast(state.date, t) ? 'disabled' : ''}>${t}</button>`).join('');
+
+    update();
+  }
+
+  // Показываем главную кнопку только когда всё заполнено
+  function update() {
+    const s = SERVICES.find(x => x.id === state.service);
+    const valid = s && state.date && state.time && $('name').value.trim();
+    if (valid) {
+      const day = new Date(state.date + 'T00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+      $('summary').textContent = `${s.title} · ${day}, ${state.time} · ${money(s.price)}`;
+      tg.MainButton.show();
+    } else {
+      $('summary').textContent = 'Выберите услугу, дату и время и укажите имя';
+      tg.MainButton.hide();
+    }
+    if (tg.platform === 'unknown') $('fallback').style.display = valid ? 'block' : 'none';
+  }
+
+  function submit() {
+    const data = {
+      service: state.service,
+      date: state.date,
+      time: state.time,
+      name: $('name').value.trim(),
+      comment: $('comment').value.trim(),
+    };
+    if (tg.platform === 'unknown') return alert(JSON.stringify(data, null, 2)); // тест в обычном браузере
+    tg.sendData(JSON.stringify(data));
+    tg.close();
+  }
+
+  document.body.addEventListener('click', e => {
+    const el = e.target.closest('[data-service], [data-date], [data-time]');
+    if (!el || el.disabled) return;
+    if (el.dataset.service) state.service = el.dataset.service;
+    if (el.dataset.time) state.time = el.dataset.time;
+    if (el.dataset.date) {
+      state.date = el.dataset.date;
+      if (state.time && isPast(state.date, state.time)) state.time = null;
+    }
+    tg.HapticFeedback?.selectionChanged();
+    render();
+  });
+  $('name').addEventListener('input', update);
+  $('fallback').addEventListener('click', submit);
+
+  $('name').value = tg.initDataUnsafe?.user?.first_name || '';
+  tg.MainButton.setText('Подтвердить запись');
+  tg.MainButton.onClick(submit);
+  render();
+</script>
+</body>
+</html>
