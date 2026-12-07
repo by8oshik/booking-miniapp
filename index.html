@@ -1,285 +1,201 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Запись на маникюр</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Запись на маникюр</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-secondary-bg-color,#f6f1f4);--card:var(--tg-theme-bg-color,#fff);--text:var(--tg-theme-text-color,#1c1c1e);--hint:var(--tg-theme-hint-color,#8e8e93);--accent:var(--tg-theme-button-color,#e8588a);--accent-text:var(--tg-theme-button-text-color,#fff);--grad:linear-gradient(135deg,var(--accent),#c86dd7);--glass:var(--card);--soft:var(--card);--line:rgba(127,127,127,.16);--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.07);--r:18px}
+@supports (background:color-mix(in srgb,red,blue)){:root{--glass:color-mix(in srgb,var(--card) 76%,transparent);--soft:color-mix(in srgb,var(--accent) 13%,var(--card))}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:16px 16px calc(40px + env(safe-area-inset-bottom));min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 10% 0%,rgba(232,88,138,.22),transparent 45%),radial-gradient(circle at 95% 30%,rgba(200,109,215,.18),transparent 40%),radial-gradient(circle at 30% 90%,rgba(255,190,150,.16),transparent 45%)}
+@keyframes fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,199,89,.6)}70%{box-shadow:0 0 0 8px rgba(52,199,89,0)}100%{box-shadow:0 0 0 0 rgba(52,199,89,0)}}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+.fade{animation:fade .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;transition:transform .15s,background .2s,border-color .2s,box-shadow .2s,color .2s}
+button:active:not(:disabled){transform:scale(.97)}
+.hero{display:flex;align-items:center;gap:14px;padding:16px}
+.ava{width:64px;height:64px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;font-size:30px;background:linear-gradient(135deg,#ffd3a5,#fd6585 55%,#c86dd7);box-shadow:0 6px 18px rgba(253,101,133,.4),inset 0 0 0 3px rgba(255,255,255,.5)}
+.hero h1{font-size:20px;font-weight:700;letter-spacing:-.4px}
+.badge-on{display:inline-flex;align-items:center;gap:6px;margin:5px 0 4px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;color:#1f9d48;background:rgba(52,199,89,.13)}
+.dot{width:7px;height:7px;border-radius:50%;background:#34c759;animation:pulse 1.8s infinite}
+.tag{font-size:13px;color:var(--hint)}
+h2{font-size:13px;font-weight:600;color:var(--hint);text-transform:uppercase;letter-spacing:.5px;margin:26px 4px 10px}
+.svc{position:relative;display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;margin-bottom:10px;border:2px solid transparent}
+.svc .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:var(--soft);flex-shrink:0}
+.svc .info{flex:1;min-width:0}
+.svc .t{font-size:16px;font-weight:600;letter-spacing:-.2px}
+.svc .d{font-size:13px;color:var(--hint);margin-top:3px;line-height:1.3}
+.price{flex-shrink:0;text-align:center;padding:8px 12px;border-radius:14px;background:var(--soft);min-width:84px}
+.price b{display:block;font-size:16px;font-weight:700}
+.price span{font-size:12px;color:var(--hint)}
+.svc.on{border-color:var(--accent);background:var(--soft);box-shadow:0 8px 26px rgba(232,88,138,.22)}
+.svc.on .price{background:var(--grad);color:var(--accent-text)}
+.svc.on .price span{color:var(--accent-text);opacity:.85}
+.check{position:absolute;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;background:var(--grad);color:var(--accent-text);font-size:13px;font-weight:700;display:none;place-items:center;box-shadow:0 3px 10px rgba(232,88,138,.4)}
+.svc.on .check{display:grid;animation:pop .3s}
+.dates{display:flex;gap:10px;overflow-x:auto;margin:0 -16px;padding:4px 16px 10px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.dates::-webkit-scrollbar{display:none}
+.date{flex:0 0 60px;padding:12px 0;border-radius:30px;text-align:center;scroll-snap-align:start;border:2px solid transparent}
+.date .wd{font-size:12px;color:var(--hint);text-transform:capitalize}
+.date .num{font-size:22px;font-weight:700;margin:4px 0 2px}
+.date .mo{font-size:11px;color:var(--hint)}
+.date.on,.time.on{background:var(--grad);color:var(--accent-text);border-color:transparent;box-shadow:0 8px 20px rgba(232,88,138,.32)}
+.date.on .wd,.date.on .mo{color:var(--accent-text);opacity:.85}
+.date:disabled,.time:disabled{opacity:.35;cursor:default}
+.times{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.time{padding:14px 0;border-radius:30px;font-size:16px;font-weight:600;border:2px solid transparent}
+.time:disabled{text-decoration:line-through}
+textarea,input{width:100%;padding:14px 16px;font:inherit;font-size:16px;color:var(--text);outline:none;resize:none;transition:border-color .2s,box-shadow .2s}
+textarea:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(232,88,138,.15)}
+::placeholder{color:var(--hint)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{padding:8px 14px;border-radius:20px;font-size:14px;font-weight:500;background:var(--glass);border:1px solid var(--line)}
+.chip.on{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.summary{margin-top:24px;padding:14px 16px;text-align:center;font-size:14px;line-height:1.45;color:var(--hint)}
+.summary b{color:var(--text)}
+.fallback{display:none;width:100%;margin-top:14px;padding:16px;border-radius:16px;background:var(--grad);color:var(--accent-text);font-weight:600;font-size:16px}
+</style>
+</head>
+<body>
+<div class="hero glass fade">
+  <div class="ava">💅</div>
+  <div>
+    <h1>Анна Смирнова</h1>
+    <div class="badge-on"><span class="dot"></span>Онлайн-запись 24/7</div>
+    <div class="tag">Креативный маникюр • Москва</div>
+  </div>
+</div>
 
-        :root {
-            --bg: var(--tg-theme-bg-color, #f5f5f7);
-            --card-bg: var(--tg-theme-secondary-bg-color, #ffffff);
-            --text: var(--tg-theme-text-color, #1d1d1f);
-            --hint: var(--tg-theme-hint-color, #8e8e93);
-            --accent: var(--tg-theme-button-color, #007aff);
-            --accent-text: var(--tg-theme-button-text-color, #ffffff);
-            --radius: 18px;
-            --shadow: 0 2px 12px rgba(0, 0, 0, 0.08), 0 8px 32px rgba(0, 0, 0, 0.04);
-            --shadow-hover: 0 4px 20px rgba(0, 0, 0, 0.12), 0 12px 48px rgba(0, 0, 0, 0.08);
-        }
+<h2 class="fade" style="--d:.05s">Услуга</h2>
+<div id="services"></div>
 
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(12px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+<h2 class="fade" style="--d:.3s">Дата и время</h2>
+<div class="dates fade" style="--d:.35s" id="dates"></div>
+<div class="times fade" style="--d:.4s" id="times"></div>
 
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.4; }
-        }
+<h2 class="fade" style="--d:.45s">Пожелания и референс</h2>
+<div class="fade" style="--d:.5s">
+  <textarea id="comment" class="glass" rows="3" maxlength="300" placeholder="Например: хочу френч, нужен ремонт 1 ногтя или прикреплю фото дизайна в чат..."></textarea>
+  <div class="chips" id="chips"></div>
+</div>
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            padding: 0 0 100px 0;
-            overflow-x: hidden;
-        }
+<h2 class="fade" style="--d:.55s">Ваше имя</h2>
+<input id="name" class="glass fade" style="--d:.6s" type="text" maxlength="50" placeholder="Как к вам обращаться?">
 
-        /* Header с профилем мастера */
-        .master-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding: 24px 20px 32px;
-            position: relative;
-            overflow: hidden;
-            animation: fadeIn 0.5s ease;
-        }
+<div class="summary glass fade" style="--d:.65s" id="summary"></div>
+<button class="fallback" id="fallback">Подтвердить запись</button>
 
-        .master-header::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            right: -20%;
-            width: 300px;
-            height: 300px;
-            background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
-            border-radius: 50%;
-        }
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready();
+tg.expand();
 
-        .master-profile {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            position: relative;
-            z-index: 1;
-        }
+const SERVICES = [
+  { id: 'classic', icon: '💅', title: 'Классический маникюр', desc: 'Обработка кутикулы + форма', price: 1200, dur: '60 мин' },
+  { id: 'gel', icon: '✨', title: 'Маникюр + гель-лак', desc: 'Снятие + маникюр + покрытие', price: 2000, dur: '90 мин' },
+  { id: 'strengthen', icon: '💎', title: 'Укрепление + покрытие', desc: 'Снятие + укрепление гелем + покрытие', price: 2400, dur: '120 мин' },
+  { id: 'extension', icon: '🌸', title: 'Наращивание ногтей', desc: 'Любая длина и форма + дизайн', price: 3200, dur: '150 мин' },
+  { id: 'pedicure', icon: '🦶', title: 'Педикюр + гель-лак', desc: 'Аппаратный педикюр + покрытие', price: 2500, dur: '90 мин' },
+];
+const TIMES = ['10:00', '12:30', '15:00', '18:00'];
+const CHIPS = ['Снятие', 'Ремонт ногтя', 'Дизайн', 'Френч', 'Фото референса в чате'];
 
-        .master-avatar {
-            width: 72px;
-            height: 72px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #ffd3a5 0%, #fd6585 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 36px;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-        }
+const $ = id => document.getElementById(id);
+const money = n => n.toLocaleString('ru-RU') + ' ₽';
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const isPast = (date, time) => new Date(`${date}T${time}`) <= new Date();
+const dayFull = d => TIMES.every(t => isPast(iso(d), t));
+const haptic = () => window.Telegram?.WebApp?.HapticFeedback?.selectionChanged();
 
-        .master-info {
-            flex: 1;
-        }
+const DAYS = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d; });
+const state = { service: null, date: iso(DAYS.find(d => !dayFull(d)) || DAYS[0]), time: null };
 
-        .master-name {
-            font-size: 22px;
-            font-weight: 700;
-            color: white;
-            margin-bottom: 4px;
-            letter-spacing: -0.3px;
-        }
+$('services').innerHTML = SERVICES.map((s, i) => `
+  <button class="svc glass fade" style="--d:${0.1 + i * 0.04}s" data-service="${s.id}">
+    <span class="check">✓</span>
+    <span class="ic">${s.icon}</span>
+    <span class="info"><div class="t">${s.title}</div><div class="d">${s.desc}</div></span>
+    <span class="price"><b>${money(s.price)}</b><span>⏱ ${s.dur}</span></span>
+  </button>`).join('');
 
-        .master-status {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: rgba(255, 255, 255, 0.25);
-            backdrop-filter: blur(12px);
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 13px;
-            font-weight: 600;
-            color: white;
-            margin-bottom: 6px;
-        }
+$('chips').innerHTML = CHIPS.map(c => `<button class="chip" data-chip="${c}">+ ${c}</button>`).join('');
 
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            background: #34c759;
-            border-radius: 50%;
-            animation: pulse 2s ease-in-out infinite;
-        }
+function render() {
+  document.querySelectorAll('[data-service]').forEach(el => el.classList.toggle('on', el.dataset.service === state.service));
 
-        .master-tag {
-            font-size: 14px;
-            color: rgba(255, 255, 255, 0.85);
-            font-weight: 500;
-        }
+  $('dates').innerHTML = DAYS.map(d => `
+    <button class="date glass ${iso(d) === state.date ? 'on' : ''}" data-date="${iso(d)}" ${dayFull(d) ? 'disabled' : ''}>
+      <div class="wd">${d.toLocaleDateString('ru-RU', { weekday: 'short' })}</div>
+      <div class="num">${d.getDate()}</div>
+      <div class="mo">${d.toLocaleDateString('ru-RU', { month: 'short' }).replace('.', '')}</div>
+    </button>`).join('');
 
-        /* Секции */
-        .section {
-            padding: 24px 20px;
-            animation: fadeIn 0.6s ease backwards;
-        }
+  $('times').innerHTML = TIMES.map(t => `
+    <button class="time glass ${t === state.time ? 'on' : ''}" data-time="${t}" ${isPast(state.date, t) ? 'disabled' : ''}>${t}</button>`).join('');
 
-        .section:nth-child(2) { animation-delay: 0.1s; }
-        .section:nth-child(3) { animation-delay: 0.2s; }
-        .section:nth-child(4) { animation-delay: 0.3s; }
+  const c = $('comment').value;
+  document.querySelectorAll('[data-chip]').forEach(el => el.classList.toggle('on', c.includes(el.dataset.chip)));
+  update();
+}
 
-        .section-title {
-            font-size: 20px;
-            font-weight: 700;
-            margin-bottom: 16px;
-            letter-spacing: -0.4px;
-        }
+function update() {
+  const s = SERVICES.find(x => x.id === state.service);
+  const valid = s && state.date && state.time && $('name').value.trim();
+  if (valid) {
+    const day = new Date(state.date + 'T00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+    $('summary').innerHTML = `<b>${s.title}</b><br>${day}, ${state.time} · ${money(s.price)}`;
+    tg.MainButton.show();
+  } else {
+    $('summary').textContent = 'Выберите услугу, дату и время и укажите имя';
+    tg.MainButton.hide();
+  }
+  if (tg.platform === 'unknown') $('fallback').style.display = valid ? 'block' : 'none';
+}
 
-        /* Карточки услуг */
-        .service-card {
-            background: var(--card-bg);
-            border-radius: var(--radius);
-            padding: 18px;
-            margin-bottom: 12px;
-            box-shadow: var(--shadow);
-            cursor: pointer;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            border: 2px solid transparent;
-            position: relative;
-            overflow: hidden;
-        }
+function submit() {
+  const data = {
+    service: state.service,
+    date: state.date,
+    time: state.time,
+    name: $('name').value.trim(),
+    comment: $('comment').value.trim(),
+  };
+  if (tg.platform === 'unknown') return alert(JSON.stringify(data, null, 2));
+  tg.sendData(JSON.stringify(data));
+  tg.close();
+}
 
-        .service-card:active {
-            transform: scale(0.97);
-        }
+document.body.addEventListener('click', e => {
+  const el = e.target.closest('[data-service],[data-date],[data-time],[data-chip]');
+  if (!el || el.disabled) return;
+  if (el.dataset.service) state.service = el.dataset.service;
+  if (el.dataset.time) state.time = el.dataset.time;
+  if (el.dataset.date) {
+    state.date = el.dataset.date;
+    if (state.time && isPast(state.date, state.time)) state.time = null;
+  }
+  if (el.dataset.chip) {
+    const c = $('comment'), t = el.dataset.chip, v = c.value.trim();
+    if (!v.includes(t)) c.value = (v ? v + ', ' : '') + t;
+    c.value = c.value.slice(0, 300);
+  }
+  haptic();
+  render();
+});
+$('name').addEventListener('input', update);
+$('comment').addEventListener('input', render);
+$('fallback').addEventListener('click', submit);
 
-        .service-card.selected {
-            border-color: var(--accent);
-            box-shadow: var(--shadow-hover), 0 0 0 4px rgba(0, 122, 255, 0.1);
-        }
-
-        .service-card.selected::after {
-            content: '✓';
-            position: absolute;
-            top: 12px;
-            right: 12px;
-            width: 28px;
-            height: 28px;
-            background: var(--accent);
-            color: white;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 16px;
-        }
-
-        .service-content {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 16px;
-        }
-
-        .service-info {
-            flex: 1;
-        }
-
-        .service-name {
-            font-size: 17px;
-            font-weight: 700;
-            margin-bottom: 4px;
-            letter-spacing: -0.2px;
-        }
-
-        .service-desc {
-            font-size: 14px;
-            color: var(--hint);
-            line-height: 1.4;
-        }
-
-        .service-badge {
-            background: linear-gradient(135deg, var(--accent) 0%, #5856d6 100%);
-            color: white;
-            padding: 10px 16px;
-            border-radius: 12px;
-            text-align: center;
-            min-width: 90px;
-            box-shadow: 0 2px 8px rgba(0, 122, 255, 0.3);
-        }
-
-        .service-price {
-            font-size: 18px;
-            font-weight: 800;
-            display: block;
-        }
-
-        .service-duration {
-            font-size: 12px;
-            opacity: 0.9;
-            margin-top: 2px;
-        }
-
-        /* Горизонтальный календарь */
-        .dates-scroll {
-            display: flex;
-            gap: 12px;
-            overflow-x: auto;
-            padding: 4px 0 12px;
-            scrollbar-width: none;
-            -ms-overflow-style: none;
-        }
-
-        .dates-scroll::-webkit-scrollbar {
-            display: none;
-        }
-
-        .date-capsule {
-            flex-shrink: 0;
-            width: 68px;
-            background: var(--card-bg);
-            border-radius: 16px;
-            padding: 14px 8px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: var(--shadow);
-            border: 2px solid transparent;
-        }
-
-        .date-capsule:active {
-            transform: scale(0.95);
-        }
-
-        .date-capsule.selected {
-            background: var(--accent);
-            color: white;
-            box-shadow: var(--shadow-hover);
-            border-color: var(--accent);
-        }
-
-        .date-weekday {
-            font-size: 12px;
-            font-weight: 600;
-            text-transform: uppercase;
-            opacity: 0.7;
-            margin-bottom: 6px;
-        }
-
-        .date-capsule.selected .date-weekday {
-            opacity: 0.9;
-        }
-
-        .date-number {
-            font-size: 24px;
-            font-weight: 800;
-            line-height: 1;
-        }
-
-        /* Се
+$('name').value = tg.initDataUnsafe?.user?.first_name || '';
+tg.MainButton.setText('Подтвердить запись');
+tg.MainButton.onClick(submit);
+render();
+</script>
+</body>
+</html>
